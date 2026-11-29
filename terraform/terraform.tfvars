@@ -13,3 +13,6 @@ key_name = "vockey"
 allowed_ssh_cidr  = "0.0.0.0/0" # Change to your IP for better security
 controller_script = "k3s.sh"
 worker_script     = "k3s_worker.sh"
+
+
+

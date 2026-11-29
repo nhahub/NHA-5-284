@@ -3,6 +3,7 @@
 *.env
 .env.*
 *.pem
+*.auto.tfvars
 
 # .NET Build results
 bin/

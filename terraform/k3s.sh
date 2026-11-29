@@ -14,6 +14,19 @@ done
 # 4. Install Helm
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
+
+echo " injecting secrets " 
+kubectl create namespace banking
+
+kubectl create secret generic banking-postgres-secret -n banking \
+    --from-literal=POSTGRES_PASSWORD="${banking_pg_pass}"
+
+kubectl create secret generic banking-api-secret -n banking \
+    --from-literal="ConnectionStrings__Default=Host=banking-postgres;Port=5432;Database=banking;Username=postgres;Password=${banking_pg_pass}" \
+    --from-literal="Jwt__Key=${banking_jwt_key}"
+    
+echo " done "
+
 # 5. Set up KUBECONFIG for root and ec2-user so kubectl/helm work instantly
 mkdir -p /root/.kube /home/ec2-user/.kube
 cp /etc/rancher/k3s/k3s.yaml /root/.kube/config

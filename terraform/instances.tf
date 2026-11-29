@@ -61,10 +61,6 @@ resource "aws_security_group" "k3s" {
 
 
 
-resource "random_password" "k3s_token" {
-  length  = 48
-  special = false
-}
 # EC2 Instance Module
 module "controller" {
   source = "./modules/ec2"
@@ -76,7 +72,7 @@ module "controller" {
   security_group_ids = [aws_security_group.k3s.id]
   key_name           = var.key_name
   user_data = templatefile("${path.module}/${var.controller_script}", {
-    k3s_token = random_password.k3s_token.result
+    k3s_token = var.k3s_token , banking_jwt_key=var.banking_jwt_key , banking_pg_pass=var.banking_pg_pass
   })
 
   tags = {
@@ -97,7 +93,7 @@ module "worker" {
   key_name           = var.key_name
 
   user_data = templatefile("${path.module}/${var.worker_script}", {
-    k3s_token = random_password.k3s_token.result
+    k3s_token = var.k3s_token
   controller_url = "https://${module.controller.private_ip}:6443" })
   depends_on = [module.controller]
   tags = {

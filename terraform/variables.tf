@@ -66,3 +66,20 @@ variable "worker_script" {
 }
 
 
+variable "banking_pg_pass" {
+  description = "PostgreSQL password for banking database"
+  type        = string
+  sensitive   = true
+}
+
+variable "banking_jwt_key" {
+  description = "JWT signing key for banking API"
+  type        = string
+  sensitive   = true
+}
+
+variable "k3s_token" {
+  description = "k3s_token for banking API"
+  type        = string
+  sensitive   = true
+}
