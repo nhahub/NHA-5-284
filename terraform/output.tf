@@ -1,3 +1,4 @@
+# Outputs - Updated to handle multiple workers
 output "vpc_id" {
   description = "ID of the VPC"
   value       = aws_vpc.main.id
@@ -8,34 +9,35 @@ output "subnet_id" {
   value       = aws_subnet.main.id
 }
 
-output "K3s_security_group_id" {
+output "k3s_security_group_id" {
   description = "ID of the security group"
   value       = aws_security_group.k3s.id
 }
 
-output "worker_instance_id" {
-  description = "ID of the EC2 instance"
-  value       = module.worker.instance_id
+# Worker outputs (arrays since count = 2)
+output "worker_instance_ids" {
+  description = "IDs of the worker EC2 instances"
+  value       = module.worker[*].instance_id
 }
 
-output "worker_public_ip" {
-  description = "Public IP of the worker EC2 instance"
-  value       = module.worker.public_ip
+output "worker_public_ips" {
+  description = "Public IPs of the worker EC2 instances"
+  value       = module.worker[*].public_ip
 }
 
-output "worker_private_ip" {
-  description = "Private IP of the worker EC2 instance"
-  value       = module.worker.private_ip
+output "worker_private_ips" {
+  description = "Private IPs of the worker EC2 instances"
+  value       = module.worker[*].private_ip
 }
 
-
+# Controller outputs
 output "controller_instance_id" {
   description = "ID of the controller EC2 instance"
   value       = module.controller.instance_id
 }
 
 output "controller_public_ip" {
-  description = "Public IP of the worker controller EC2 instance"
+  description = "Public IP of the controller EC2 instance"
   value       = module.controller.public_ip
 }
 

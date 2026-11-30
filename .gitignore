@@ -1,10 +1,11 @@
 # User environment & secrets
 .env
+*.env.*
 *.env
-.env.*
+env.*
 *.pem
 *.auto.tfvars
-
+/Trash
 # .NET Build results
 bin/
 obj/

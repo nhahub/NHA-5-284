@@ -4,7 +4,7 @@ vpc_cidr          = "10.0.0.0/16"
 subnet_cidr       = "10.0.1.0/24"
 availability_zone = "us-east-1a"
 
-k3s_controller_instance_type = "t3.small"
+k3s_controller_instance_type = "t3.medium"
 k3s_worker_instance_type     = "t3.medium"
 
 
