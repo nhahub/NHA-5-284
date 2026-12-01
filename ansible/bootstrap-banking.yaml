@@ -1,0 +1,27 @@
+---
+- name: Bootstrap banking namespace and secrets
+  hosts: k3s_controller
+  become: true
+  gather_facts: false
+  environment: "{{ k8s_env }}"
+  tasks:
+    - name: Create banking namespace
+      ansible.builtin.shell: |
+        kubectl create namespace {{ banking_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+    - name: Create banking-postgres-secret
+      ansible.builtin.shell: |
+        kubectl create secret generic banking-postgres-secret \
+          --namespace {{ banking_namespace }} \
+          --from-literal=POSTGRES_PASSWORD="{{ banking_pg_pass }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
+
+    - name: Create banking-api-secret
+      ansible.builtin.shell: |
+        kubectl create secret generic banking-api-secret \
+          --namespace {{ banking_namespace }} \
+          --from-literal=ConnectionStrings__Default="Host=banking-postgres;Port=5432;Database=banking;Username=postgres;Password={{ banking_pg_pass }}" \
+          --from-literal=Jwt__Key="{{ banking_jwt_key }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
