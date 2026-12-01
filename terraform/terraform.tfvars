@@ -10,9 +10,7 @@ k3s_worker_instance_type     = "t3.medium"
 
 key_name = "vockey"
 # key_name        = "your-key-pair-name"  # Optional: uncomment if you have a key pair
-allowed_ssh_cidr  = "0.0.0.0/0" # Change to your IP for better security
-controller_script = "k3s.sh"
-worker_script     = "k3s_worker.sh"
+admin_cidr        = "0.0.0.0/0" # Change to your IP for better security
 
 
 

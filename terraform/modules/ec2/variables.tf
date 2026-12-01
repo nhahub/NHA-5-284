@@ -42,9 +42,3 @@ variable "tags" {
   default     = {}
 }
 
-variable "user_data" {
-  description = "user data passed to the instance"
-  type        = string
-  default = ""
-}
-

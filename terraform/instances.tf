@@ -1,62 +1,45 @@
 
-# Security Group
-resource "aws_security_group" "k3s" {
-  name        = "${var.project_name}-k3s-sg"
-  description = "Security group for EC2 instance"
-  vpc_id      = aws_vpc.main.id
+# Shared by all nodes: free traffic between cluster members, all egress
+resource "aws_security_group" "cluster" {
+  name   = "${var.project_name}-cluster-sg"
+  vpc_id = aws_vpc.main.id
 
   ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description = "HTTP / K3s Ingress / LoadBalancer"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description = "Jenkins Web UI / HTTP Alt"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description = "Kubernetes NodePort Services"
-    from_port   = 30000
-    to_port     = 32767
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  # Allow all internal communication between cluster nodes in the subnet
-  ingress {
-    description = "Allow internal subnet traffic"
+    description = "All traffic between cluster nodes"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = [var.subnet_cidr]
+    self        = true
   }
-
-
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+  tags = { Name = "${var.project_name}-cluster-sg" }
+}
 
-  tags = {
-    Name = "${var.project_name}-sg"
+# Controller only: admin access from the user's IP
+resource "aws_security_group" "controller_admin" {
+  name   = "${var.project_name}-controller-admin-sg"
+  vpc_id = aws_vpc.main.id
+
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
   }
+  ingress {
+    description = "Kubernetes NodePort services (Jenkins 32000, etc.)"
+    from_port   = 30000
+    to_port     = 32767
+    protocol    = "tcp"
+    cidr_blocks = [var.admin_cidr]
+  }
+  tags = { Name = "${var.project_name}-controller-admin-sg" }
 }
 
 
@@ -69,11 +52,8 @@ module "controller" {
   ami_id             = data.aws_ami.amazon_linux.id
   instance_type      = var.k3s_controller_instance_type
   subnet_id          = aws_subnet.main.id
-  security_group_ids = [aws_security_group.k3s.id]
+  security_group_ids = [aws_security_group.cluster.id, aws_security_group.controller_admin.id]
   key_name           = var.key_name
-  user_data = templatefile("${path.module}/${var.controller_script}", {
-    k3s_token = var.k3s_token , banking_jwt_key=var.banking_jwt_key , banking_pg_pass=var.banking_pg_pass
-  })
 
   tags = {
     Job = "Controller"
@@ -83,22 +63,28 @@ module "controller" {
 
 
 module "worker" {
-  count = 2
+  count = var.worker_count
   source = "./modules/ec2"
 
   instance_name      = "${var.project_name}-worker-instance-${count.index}"
   ami_id             = data.aws_ami.amazon_linux.id
   instance_type      = var.k3s_worker_instance_type
   subnet_id          = aws_subnet.main.id
-  security_group_ids = [aws_security_group.k3s.id]
+  security_group_ids = [aws_security_group.cluster.id]
   key_name           = var.key_name
 
-  user_data = templatefile("${path.module}/${var.worker_script}", {
-    k3s_token = var.k3s_token
-  controller_url = "https://${module.controller.private_ip}:6443" })
   depends_on = [module.controller]
   tags = {
     Job = "Worker"
 
   }
+}
+
+resource "local_file" "ansible_inventory" {
+  filename = "${path.module}/../ansible/inventory.ini"
+  content = templatefile("${path.module}/inventory.tpl", {
+    controller_public_ip  = module.controller.public_ip
+    controller_private_ip = module.controller.private_ip
+    worker_private_ips    = module.worker[*].private_ip
+  })
 }

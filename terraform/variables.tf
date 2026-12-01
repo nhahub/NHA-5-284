@@ -47,39 +47,14 @@ variable "key_name" {
   default     = "vockey"
 }
 
-variable "allowed_ssh_cidr" {
-  description = "CIDR block allowed for SSH access"
+variable "admin_cidr" {
+  description = "CIDR block allowed for admin access"
   type        = string
   default     = "0.0.0.0/0"
 }
 
-variable "controller_script" {
-  description = "controller_script user data file name"
-  type        = string
-  default     = ""
-}
-
-variable "worker_script" {
-  description = "worker_script user data file name"
-  type        = string
-  default     = ""
-}
-
-
-variable "banking_pg_pass" {
-  description = "PostgreSQL password for banking database"
-  type        = string
-  sensitive   = true
-}
-
-variable "banking_jwt_key" {
-  description = "JWT signing key for banking API"
-  type        = string
-  sensitive   = true
-}
-
-variable "k3s_token" {
-  description = "k3s_token for banking API"
-  type        = string
-  sensitive   = true
+variable "worker_count" {
+  description = "Number of K3s worker instances"
+  type        = number
+  default     = 2
 }

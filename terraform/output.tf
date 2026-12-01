@@ -9,9 +9,14 @@ output "subnet_id" {
   value       = aws_subnet.main.id
 }
 
-output "k3s_security_group_id" {
-  description = "ID of the security group"
-  value       = aws_security_group.k3s.id
+output "cluster_security_group_id" {
+  description = "ID of the cluster security group"
+  value       = aws_security_group.cluster.id
+}
+
+output "controller_admin_security_group_id" {
+  description = "ID of the controller admin security group"
+  value       = aws_security_group.controller_admin.id
 }
 
 # Worker outputs (arrays since count = 2)
