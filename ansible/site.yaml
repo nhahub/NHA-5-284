@@ -1,0 +1,9 @@
+---
+# Full stack, in order. Run from ansible/ after `terraform apply`:
+#   ansible-playbook site.yaml
+- import_playbook: preflight.yaml
+- import_playbook: k3s.yaml
+- import_playbook: bootstrap-banking.yaml
+- import_playbook: deploy-jenkins.yaml
+- import_playbook: deploy-argocd.yaml
+- import_playbook: deploy-prometheus.yml

@@ -2,27 +2,18 @@
 - name: Deploy Prometheus Stack via Helm
   hosts: k3s_controller
   become: true
-  vars_files:
-    - secrets.yml
-  environment:
-    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
-
-  vars:
-    prom_namespace: "{{ lookup('env', 'PROM_NAMESPACE') | default('monitoring', true) }}"
-    release_name: "{{ lookup('env', 'PROM_RELEASE') | default('prometheus', true) }}"
-    chart_repo: "{{ lookup('env', 'PROM_REPO_URL') | default('https://prometheus-community.github.io/helm-charts', true) }}"
-    chart_name: "{{ lookup('env', 'PROM_CHART') | default('prometheus-community/kube-prometheus-stack', true) }}"
-    grafana_secret: "{{ lookup('env', 'GRAFANA_SECRET') | default('grafana-admin', true) }}"
+  gather_facts: false
+  environment: "{{ k8s_env }}"
 
   tasks:
     - name: Create monitoring namespace
       ansible.builtin.shell: |
-        kubectl create namespace {{ prom_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+        kubectl create namespace {{ monitoring_namespace }} --dry-run=client -o yaml | kubectl apply -f -
 
-    - name: Create Grafana password Secret from Vault
+    - name: Create Grafana admin Secret
       ansible.builtin.shell: |
         kubectl create secret generic {{ grafana_secret }} \
-          --namespace {{ prom_namespace }} \
+          --namespace {{ monitoring_namespace }} \
           --from-literal=admin-user="{{ grafana_user }}" \
           --from-literal=admin-password="{{ grafana_password }}" \
           --dry-run=client -o yaml | kubectl apply -f -
@@ -36,10 +27,11 @@
 
     - name: Install or upgrade Prometheus stack with Helm
       ansible.builtin.shell: |
-        helm repo add prometheus-community {{ chart_repo }} --force-update
+        helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
         helm repo update
-        helm upgrade --install {{ release_name }} {{ chart_name }} \
-          --namespace {{ prom_namespace }} \
+        helm upgrade --install prometheus prometheus-community/kube-prometheus-stack \
+          --namespace {{ monitoring_namespace }} \
+          --version {{ prometheus_chart_version }} \
           --values /tmp/prometheus-values.yaml \
           --set grafana.admin.existingSecret={{ grafana_secret }} \
           --wait --timeout 10m

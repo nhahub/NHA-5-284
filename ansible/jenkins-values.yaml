@@ -1,4 +1,8 @@
 controller:
+  admin:
+    existingSecret: jenkins-admin
+    userKey: jenkins-admin-user
+    passwordKey: jenkins-admin-password
   serviceType: ClusterIP
   jenkinsUrl: "http://jenkins.jenkins.svc.cluster.local:8080"
   agentListenerPort: 50000
