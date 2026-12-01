@@ -4,7 +4,12 @@
 *.env
 env.*
 *.pem
+terraform/.terraform/
+terraform/terraform.tfstate*
+terraform/*.auto.tfvars
 *.auto.tfvars
+ansible/inventory.ini
+*.retry
 /Trash
 # .NET Build results
 bin/

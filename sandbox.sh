@@ -3,8 +3,9 @@
 echo "env vars seeding"
 
 # Load from .env file if it exists
-if [ -f .env ]; then
-    export $(grep -v '^#' .env | xargs)
+ENV_FILE="$(dirname "${BASH_SOURCE[0]}")/.env"
+if [ -f "$ENV_FILE" ]; then
+    set -a; source "$ENV_FILE"; set +a
 fi
 
 # Verify required vars are set
