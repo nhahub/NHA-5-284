@@ -1,0 +1,4 @@
+ansible_ssh_common_args: >-
+  -o StrictHostKeyChecking=no
+  -o ProxyCommand="ssh -W %h:%p -i {{ ssh_key_path }} -o StrictHostKeyChecking=no
+  {{ ssh_user }}@{{ hostvars[groups['k3s_controller'][0]].ansible_host }}"

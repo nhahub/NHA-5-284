@@ -1,0 +1,21 @@
+ssh_user: ec2-user
+ssh_key_path: ../terraform/labsuser.pem
+ansible_user: "{{ ssh_user }}"
+ansible_ssh_private_key_file: "{{ ssh_key_path }}"
+
+k8s_env:
+  KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  PATH: "/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin"
+
+k3s_version: "v1.37.2+k3s1"
+jenkins_chart_version: "5.14.7"
+argocd_chart_version: "10.20.0"
+prometheus_chart_version: "94.3.0"
+
+# Namespaces / names
+banking_namespace: banking
+jenkins_namespace: jenkins
+jenkins_agents_namespace: jenkins-agents
+argocd_namespace: argocd
+monitoring_namespace: monitoring
+grafana_secret: grafana-admin
