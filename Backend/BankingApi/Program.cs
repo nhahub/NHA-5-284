@@ -2,6 +2,7 @@ using System.Text;
 using BankingApi.Accounts;
 using BankingApi.Auth;
 using BankingApi.Data;
+using BankingApi.Demo;
 using BankingApi.HealthChecks;
 using BankingApi.Transfers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -85,5 +86,6 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 app.MapAuthEndpoints();
 app.MapAccountsEndpoints();
 app.MapTransfersEndpoints();
+app.MapDemoEndpoints();
 
 app.Run();

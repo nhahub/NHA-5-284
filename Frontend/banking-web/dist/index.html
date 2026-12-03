@@ -1,0 +1,27 @@
+<!-- filepath: index.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Banking</title>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("bank.theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {
+          /* storage unavailable: stay in light mode */
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-C5uxSHWS.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DG07-mYY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

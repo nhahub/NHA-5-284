@@ -1,5 +1,6 @@
 using BankingApi.Auth;
 using BankingApi.Data;
+using BankingApi.Transfers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -20,7 +21,74 @@ public static class AccountsModule
         group.MapGet("/", GetUserAccounts)
              .WithName("GetUserAccounts");
 
+        group.MapGet("/lookup", LookupAccount)
+     .WithName("LookupAccount");
+
+        group.MapPost("/{id}/deposit", DepositToAccount)
+             .WithName("DepositToAccount");
+
         return endpoints;
+    }
+
+    private const decimal MaxDepositAmount = 1_000_000_000_000m;
+
+    private static async Task<IResult> DepositToAccount(
+        Guid id,
+        DepositRequest request,
+        ClaimsPrincipal principal,
+        AppDbContext db)
+    {
+        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? principal.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value;
+
+        if (!Guid.TryParse(userIdStr, out var ownerId))
+        {
+            return Results.Unauthorized();
+        }
+
+        if (request.Amount <= 0m || request.Amount > MaxDepositAmount)
+        {
+            return Results.BadRequest(new { error = "Amount must be greater than zero" });
+        }
+
+        var account = await db.Accounts.FindAsync(id);
+        if (account is null)
+        {
+            return Results.NotFound(new { error = "Account not found" });
+        }
+
+        if (account.OwnerId != ownerId)
+        {
+            return Results.Forbid();
+        }
+
+        var treasury = await TreasuryAccount.GetOrCreateAsync(db);
+
+        var transactionId = Guid.NewGuid();
+        await using var dbTransaction = await db.Database.BeginTransactionAsync();
+
+        // Atomic increment avoids lost updates under concurrent deposits.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE \"Accounts\" SET \"Balance\" = \"Balance\" + {request.Amount} WHERE \"Id\" = {id}");
+
+        db.Transactions.Add(new Transaction
+        {
+            Id = transactionId,
+            FromAccountId = treasury.Id,
+            ToAccountId = id,
+            Amount = request.Amount,
+            Status = "Completed",
+            CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await dbTransaction.CommitAsync();
+
+        var balance = await db.Accounts
+            .Where(a => a.Id == id)
+            .Select(a => a.Balance)
+            .FirstAsync();
+
+        return Results.Ok(new { transactionId, balance });
     }
 
     private static async Task<IResult> CreateAccount(ClaimsPrincipal principal, AppDbContext db)
@@ -79,4 +147,22 @@ public static class AccountsModule
 
         return Results.Ok(accounts);
     }
+    private static async Task<IResult> LookupAccount(string accountNumber, AppDbContext db)
+{
+    if (string.IsNullOrWhiteSpace(accountNumber))
+    {
+        return Results.BadRequest(new { error = "Account number is required" });
+    }
+
+    var account = await db.Accounts
+        .Where(a => a.AccountNumber == accountNumber.Trim())
+        .Select(a => new { accountId = a.Id, accountNumber = a.AccountNumber })
+        .FirstOrDefaultAsync();
+
+    return account is null
+        ? Results.NotFound(new { error = "Account not found" })
+        : Results.Ok(account);
+}
+
+public sealed record DepositRequest(decimal Amount);
 }
