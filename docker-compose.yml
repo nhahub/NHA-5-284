@@ -20,7 +20,7 @@ services:
 
   api:
     build:
-      context: .
+      context: /Backend
       dockerfile: Dockerfile
     image: banking-api:local
     container_name: banking-api
@@ -46,7 +46,7 @@ services:
 
   web:
     build:
-      context: ./Frontend/banking-web
+      context: ./Frontend
       dockerfile: Dockerfile
     image: banking-web:local
     container_name: banking-web

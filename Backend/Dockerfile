@@ -3,13 +3,13 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy project files and restore dependencies
-COPY ["Backend/BankingApi/BankingApi.csproj", "Backend/BankingApi/"]
-COPY ["Backend/BankingApi.Tests/BankingApi.Tests.csproj", "Backend/BankingApi.Tests/"]
-COPY ["Backend/BankingApi.sln", "Backend/"]
+COPY ["BankingApi/BankingApi.csproj", "Backend/BankingApi/"]
+COPY ["BankingApi.Tests/BankingApi.Tests.csproj", "Backend/BankingApi.Tests/"]
+COPY ["BankingApi.sln", "Backend/"]
 RUN dotnet restore "Backend/BankingApi.sln"
 
 # Copy full source and build
-COPY Backend/ Backend/
+COPY . Backend/
 WORKDIR /src/Backend/BankingApi
 RUN dotnet build "BankingApi.csproj" -c Release -o /app/build
 
