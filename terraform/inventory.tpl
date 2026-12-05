@@ -1,7 +1,17 @@
+[bastion]
+bastion ansible_host=${bastion_public_ip}
+
 [k3s_controller]
-controller ansible_host=${controller_public_ip} private_ip=${controller_private_ip}
+controller ansible_host=${controller_private_ip} private_ip=${controller_private_ip}
 
 [k3s_workers]
 %{ for i, ip in worker_private_ips ~}
 worker-${i} ansible_host=${ip}
 %{ endfor ~}
+
+[k3s_cluster:children]
+k3s_controller
+k3s_workers
+
+[k3s_cluster:vars]
+ansible_ssh_common_args=-o StrictHostKeyChecking=no -J ec2-user@${bastion_public_ip}

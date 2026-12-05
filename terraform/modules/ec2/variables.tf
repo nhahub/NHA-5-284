@@ -36,6 +36,12 @@ variable "root_volume_size" {
   default     = 30
 }
 
+variable "associate_public_ip_address" {
+  description = "Whether to associate a public IP address with the instance"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Additional tags for the instance"
   type        = map(string)
