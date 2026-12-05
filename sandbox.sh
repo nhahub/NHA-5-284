@@ -9,7 +9,6 @@ if [ -f "$ENV_FILE" ]; then
 fi
 
 # Verify required vars are set
-: "${GHCR_USERNAME:?GHCR_USERNAME not set}"
 : "${BANKING_PG_PASS:?BANKING_PG_PASS not set}"
 : "${BANKING_JWT_KEY:?BANKING_JWT_KEY not set}"
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID not set}"

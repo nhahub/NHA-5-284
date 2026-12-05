@@ -8,8 +8,8 @@
     - name: Verify all required secret environment variables are set
       ansible.builtin.assert:
         that:
-          - ghcr_username | length > 0
-          - ghcr_token | length > 0
+          - docker_username | length > 0
+          - docker_pass | length > 0
           - banking_pg_pass | length > 0
           - banking_jwt_key | length > 0
           - grafana_user | length > 0

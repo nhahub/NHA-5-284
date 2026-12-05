@@ -33,20 +33,14 @@
           --dry-run=client -o yaml | kubectl apply -f -
       no_log: true
 
-    - name: Create or update GHCR push secret in jenkins-agents namespace
+    - name: Create or update Docker Hub push secret in jenkins-agents namespace
       ansible.builtin.shell: |
-        kubectl create secret docker-registry ghcr-push-secret \
+        kubectl create secret generic dockerhub-push-secret \
           --namespace {{ jenkins_agents_namespace }} \
-          --docker-server=ghcr.io \
-          --docker-username="{{ ghcr_username }}" \
-          --docker-password="{{ ghcr_token }}" \
+          --from-literal=username="{{ docker_username }}" \
+          --from-literal=password="{{ docker_pass }}" \
           --dry-run=client -o yaml | kubectl apply -f -
       no_log: true
-
-    - name: Attach GHCR secret to default ServiceAccount in jenkins-agents
-      ansible.builtin.shell: |
-        kubectl patch serviceaccount default -n {{ jenkins_agents_namespace }} \
-          -p '{"imagePullSecrets": [{"name": "ghcr-push-secret"}]}'
 
     - name: Grant Jenkins ServiceAccount RBAC permissions in jenkins-agents
       ansible.builtin.shell: |
