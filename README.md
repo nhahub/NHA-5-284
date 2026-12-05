@@ -29,14 +29,14 @@ Terraform never sees any secret.
 
 ## Accessing the tools
 
-The tools are not exposed to the internet. Open an SSH tunnel to the controller and port-forward from there
-(replace `<IP>` with `terraform output -raw controller_public_ip`).
+The tools are not exposed to the internet. Open an SSH tunnel through the bastion to the controller and port-forward from there
+(replace `<BASTION_IP>` with `terraform output -raw bastion_public_ip` and `<CTRL_IP>` with `terraform output -raw controller_private_ip`).
 
 | Tool | Command (run on your machine, keep it open) | Open |
 |---|---|---|
-| Jenkins | `ssh -i terraform/labsuser.pem -L 8080:localhost:8080 ec2-user@<IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n jenkins svc/jenkins 8080:8080'` | http://localhost:8080 (user `admin`, password = `JENKINS_ADMIN_PASSWORD` from `.env`) |
-| Argo CD | `ssh -i terraform/labsuser.pem -L 8081:localhost:8081 ec2-user@<IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n argocd svc/argocd-server 8081:443'` | https://localhost:8081 (user `admin`, password printed by the playbook) |
-| Grafana | `ssh -i terraform/labsuser.pem -L 3000:localhost:3000 ec2-user@<IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n monitoring svc/prometheus-grafana 3000:80'` | http://localhost:3000 (`GRAFANA_USER` / `GRAFANA_PASSWORD` from `.env`) |
+| Jenkins | `ssh -i terraform/labsuser.pem -J ec2-user@<BASTION_IP> -L 8080:localhost:8080 ec2-user@<CTRL_IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n jenkins svc/jenkins 8080:8080'` | http://localhost:8080 (user `admin`, password = `JENKINS_ADMIN_PASSWORD` from `.env`) |
+| Argo CD | `ssh -i terraform/labsuser.pem -J ec2-user@<BASTION_IP> -L 8081:localhost:8081 ec2-user@<CTRL_IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n argocd svc/argocd-server 8081:443'` | https://localhost:8081 (user `admin`, password printed by the playbook) |
+| Grafana | `ssh -i terraform/labsuser.pem -J ec2-user@<BASTION_IP> -L 3000:localhost:3000 ec2-user@<CTRL_IP> 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n monitoring svc/prometheus-grafana 3000:80'` | http://localhost:3000 (`GRAFANA_USER` / `GRAFANA_PASSWORD` from `.env`) |
 
 ## Layout
 

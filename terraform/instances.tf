@@ -85,7 +85,7 @@ module "worker" {
   ami_id             = data.aws_ami.amazon_linux.id
   instance_type      = var.k3s_worker_instance_type
   subnet_id          = aws_subnet.main.id
-  security_group_ids = [aws_security_group.cluster.id, aws_security_group.public_web.id]
+  security_group_ids = [aws_security_group.cluster.id, aws_security_group.public_web.id,aws_security_group.controller_admin.id]
   key_name           = var.key_name
 
   depends_on = [module.controller]

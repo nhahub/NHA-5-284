@@ -59,7 +59,7 @@
         K3S_TOKEN={{ hostvars[groups['k3s_controller'][0]].k3s_token }} sh -
       args:
         creates: /etc/systemd/system/k3s-agent.service
-      no_log: true
+      no_log: false
 
 - name: Verify all cluster nodes are Ready
   hosts: k3s_controller
