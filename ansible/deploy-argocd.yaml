@@ -37,25 +37,35 @@
         dest: /tmp/argocd-values.yaml
         mode: "0600"
 
+    - name: Hash Argo CD admin password with bcrypt
+      ansible.builtin.command:
+        cmd: >
+          python3 -c "import os;
+          pw = os.environ['ARGOCD_PW'];
+          try:
+            import bcrypt; print(bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode())
+          except ImportError:
+            from passlib.hash import bcrypt; print(bcrypt.hash(pw))"
+      environment:
+        ARGOCD_PW: "{{ argocd_admin_password }}"
+      delegate_to: localhost
+      become: false
+      register: argocd_pw_hash
+      changed_when: false
+      no_log: true
+
     - name: Deploy Argo CD
       ansible.builtin.shell: |
         helm upgrade --install argocd argo/argo-cd \
           --namespace {{ argocd_namespace }} \
           --version {{ argocd_chart_version }} \
           --values /tmp/argocd-values.yaml \
+          --set-string 'configs.secret.argocdServerAdminPassword={{ argocd_pw_hash.stdout }}' \
           --wait --timeout 7m
-
-    - name: Retrieve Argo CD initial admin password
-      ansible.builtin.shell: |
-        kubectl get secret argocd-initial-admin-secret -n {{ argocd_namespace }} \
-          -o jsonpath="{.data.password}" | base64 --decode
-      register: argocd_pass
-      changed_when: false
+      no_log: true
 
     - name: Display Argo CD access summary
       ansible.builtin.debug:
         msg:
           - "Argo CD deployed in namespace '{{ argocd_namespace }}' (chart version {{ argocd_chart_version }})."
-          - "Initial admin username: admin"
-          - "Initial admin password: {{ argocd_pass.stdout }}"
           - "Port-forward UI: kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml port-forward -n {{ argocd_namespace }} svc/argocd-server 8081:443"

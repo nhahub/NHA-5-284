@@ -33,7 +33,7 @@ resource "aws_security_group" "controller_admin" {
     cidr_blocks = [var.admin_cidr]
   }
   ingress {
-    description = "Kubernetes NodePort services (Jenkins 32000, etc.)"
+    description = "Kubernetes NodePort services"
     from_port   = 30000
     to_port     = 32767
     protocol    = "tcp"
@@ -43,6 +43,21 @@ resource "aws_security_group" "controller_admin" {
 }
 
 
+
+# Public web traffic (Ingress / Traefik on port 80 & 443)
+resource "aws_security_group" "public_web" {
+  name   = "${var.project_name}-public-web-sg"
+  vpc_id = aws_vpc.main.id
+
+  ingress {
+    description = "HTTP from internet"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  tags = { Name = "${var.project_name}-public-web-sg" }
+}
 
 # EC2 Instance Module
 module "controller" {
@@ -63,14 +78,14 @@ module "controller" {
 
 
 module "worker" {
-  count = var.worker_count
+  count  = var.worker_count
   source = "./modules/ec2"
 
   instance_name      = "${var.project_name}-worker-instance-${count.index}"
   ami_id             = data.aws_ami.amazon_linux.id
   instance_type      = var.k3s_worker_instance_type
   subnet_id          = aws_subnet.main.id
-  security_group_ids = [aws_security_group.cluster.id]
+  security_group_ids = [aws_security_group.cluster.id, aws_security_group.public_web.id]
   key_name           = var.key_name
 
   depends_on = [module.controller]

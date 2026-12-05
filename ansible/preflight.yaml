@@ -15,5 +15,6 @@
           - grafana_user | length > 0
           - grafana_password | length > 0
           - jenkins_admin_password | length > 0
+          - argocd_admin_password | length > 0
         fail_msg: "Run: source sandbox.sh (and check .env)"
         quiet: true

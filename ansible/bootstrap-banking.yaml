@@ -21,7 +21,6 @@
       ansible.builtin.shell: |
         kubectl create secret generic banking-api-secret \
           --namespace {{ banking_namespace }} \
-          --from-literal=ConnectionStrings__Default="Host=banking-postgres;Port=5432;Database=banking;Username=postgres;Password={{ banking_pg_pass }}" \
           --from-literal=Jwt__Key="{{ banking_jwt_key }}" \
           --dry-run=client -o yaml | kubectl apply -f -
       no_log: true
