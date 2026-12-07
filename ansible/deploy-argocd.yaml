@@ -37,22 +37,22 @@
         dest: /tmp/argocd-values.yaml
         mode: "0600"
 
-    # - name: Hash Argo CD admin password with bcrypt
-    #   ansible.builtin.command:
-    #     cmd: >
-    #       python3 -c "import os;
-    #       pw = os.environ['ARGOCD_PW'];
-    #       try:
-    #         import bcrypt; print(bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode())
-    #       except ImportError:
-    #         from passlib.hash import bcrypt; print(bcrypt.hash(pw))"
-    #   environment:
-    #     ARGOCD_PW: "{{ argocd_admin_password }}"
-    #   delegate_to: localhost
-    #   become: false
-    #   register: argocd_pw_hash
-    #   changed_when: false
-    #   no_log: false
+    - name: Hash Argo CD admin password with bcrypt
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import os, bcrypt
+            pw = os.environ['ARGOCD_PW'].encode()
+            print(bcrypt.hashpw(pw, bcrypt.gensalt()).decode())
+      environment:
+        ARGOCD_PW: "{{ argocd_admin_password }}"
+      delegate_to: localhost
+      become: false
+      register: argocd_pw_hash
+      changed_when: false
+      no_log: true
 
     - name: Deploy Argo CD
       ansible.builtin.shell: |
@@ -60,7 +60,7 @@
           --namespace {{ argocd_namespace }} \
           --version {{ argocd_chart_version }} \
           --values /tmp/argocd-values.yaml \
-          --set-string 'configs.secret.argocdServerAdminPassword={{ 1234 }}' \
+          --set-string 'configs.secret.argocdServerAdminPassword={{ argocd_pw_hash.stdout }}' \
           --wait --timeout 7m
       no_log: true
 
