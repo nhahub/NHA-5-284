@@ -81,6 +81,11 @@
         | kubectl apply -f -
       no_log: true
 
+    - name: Ensure git is installed on controller
+      ansible.builtin.package:
+        name: git
+        state: present
+
     - name: Apply Argo CD Application manifest from CD repo
       ansible.builtin.shell: |
         set -eu
@@ -105,7 +110,7 @@
       environment:
         CD_GIT_USER: "{{ cd_git_user }}"
         CD_GIT_TOKEN: "{{ cd_git_token }}"
-      no_log: true
+      no_log: false
 
     - name: Display Argo CD access summary
       ansible.builtin.debug:
