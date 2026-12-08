@@ -16,5 +16,14 @@
           - grafana_password | length > 0
           - jenkins_admin_password | length > 0
           - argocd_admin_password | length > 0
+          - cd_repo_url | length > 0
+          - cd_repo_branch | length > 0
+          - cd_git_token | length > 0
+          - cd_git_user | length > 0
+          - cd_git_email | length > 0
+          - cd_values_file | length > 0
+          - cd_backend_tag_path | length > 0
+          - cd_frontend_tag_path | length > 0
+          - cd_argocd_app_file | length > 0
         fail_msg: "Run: source sandbox.sh (and check .env)"
         quiet: true

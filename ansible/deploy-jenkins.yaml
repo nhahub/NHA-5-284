@@ -42,6 +42,21 @@
           --dry-run=client -o yaml | kubectl apply -f -
       no_log: true
 
+    - name: Create or update CD repo GitOps secret in jenkins-agents namespace
+      ansible.builtin.shell: |
+        kubectl create secret generic cd-repo-secret \
+          --namespace {{ jenkins_agents_namespace }} \
+          --from-literal=repo_url="{{ cd_repo_url }}" \
+          --from-literal=repo_branch="{{ cd_repo_branch }}" \
+          --from-literal=git_token="{{ cd_git_token }}" \
+          --from-literal=git_user="{{ cd_git_user }}" \
+          --from-literal=git_email="{{ cd_git_email }}" \
+          --from-literal=values_file="{{ cd_values_file }}" \
+          --from-literal=backend_tag_path="{{ cd_backend_tag_path }}" \
+          --from-literal=frontend_tag_path="{{ cd_frontend_tag_path }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
+
     - name: Grant Jenkins ServiceAccount RBAC permissions in jenkins-agents
       ansible.builtin.shell: |
         cat <<EOF | kubectl apply -f -

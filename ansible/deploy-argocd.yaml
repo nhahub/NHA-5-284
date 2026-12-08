@@ -68,6 +68,45 @@
           --wait --timeout 7m
       no_log: true
 
+    - name: Register CD repository credentials in Argo CD
+      ansible.builtin.shell: |
+        kubectl create secret generic cd-repo-creds \
+          --namespace {{ argocd_namespace }} \
+          --from-literal=type=git \
+          --from-literal=url="{{ cd_repo_url }}" \
+          --from-literal=username="{{ cd_git_user }}" \
+          --from-literal=password="{{ cd_git_token }}" \
+          --dry-run=client -o yaml \
+        | kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml \
+        | kubectl apply -f -
+      no_log: true
+
+    - name: Apply Argo CD Application manifest from CD repo
+      ansible.builtin.shell: |
+        set -eu
+        TMP_DIR=$(mktemp -d)
+        ASKPASS_SCRIPT=$(mktemp)
+        cleanup() { rm -rf "$TMP_DIR" "$ASKPASS_SCRIPT"; }
+        trap cleanup EXIT
+
+        cat <<'EOF' > "$ASKPASS_SCRIPT"
+        #!/bin/sh
+        case "$1" in
+          *Username*) printf '%s\n' "$CD_GIT_USER" ;;
+          *Password*) printf '%s\n' "$CD_GIT_TOKEN" ;;
+        esac
+        EOF
+        chmod 700 "$ASKPASS_SCRIPT"
+        export GIT_ASKPASS="$ASKPASS_SCRIPT"
+        export GIT_TERMINAL_PROMPT=0
+
+        git clone --depth 1 --branch "{{ cd_repo_branch }}" "{{ cd_repo_url }}" "$TMP_DIR"
+        kubectl apply -n {{ argocd_namespace }} -f "$TMP_DIR/{{ cd_argocd_app_file }}"
+      environment:
+        CD_GIT_USER: "{{ cd_git_user }}"
+        CD_GIT_TOKEN: "{{ cd_git_token }}"
+      no_log: true
+
     - name: Display Argo CD access summary
       ansible.builtin.debug:
         msg:
