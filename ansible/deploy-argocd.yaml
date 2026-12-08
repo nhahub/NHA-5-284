@@ -39,20 +39,24 @@
 
     - name: Hash Argo CD admin password with bcrypt
       ansible.builtin.command:
-        cmd: >
-          python3 -c "import os;
-          pw = os.environ['ARGOCD_PW'];
+        cmd: |
+          python3 -c '
+          import os
+          pw = os.environ["ARGOCD_PW"]
           try:
-            import bcrypt; print(bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode())
+            import bcrypt
+            print(bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode())
           except ImportError:
-            from passlib.hash import bcrypt; print(bcrypt.hash(pw))"
+            from passlib.hash import bcrypt
+            print(bcrypt.hash(pw))
+          '
       environment:
         ARGOCD_PW: "{{ argocd_admin_password }}"
       delegate_to: localhost
       become: false
       register: argocd_pw_hash
       changed_when: false
-      no_log: true
+      no_log: false
 
     - name: Deploy Argo CD
       ansible.builtin.shell: |

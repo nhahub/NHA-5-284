@@ -1,4 +1,4 @@
-[bastion]
+[jump]
 bastion ansible_host=${bastion_public_ip}
 
 [k3s_controller]
@@ -14,4 +14,4 @@ k3s_controller
 k3s_workers
 
 [k3s_cluster:vars]
-ansible_ssh_common_args=-o StrictHostKeyChecking=no -J ec2-user@${bastion_public_ip}
+ansible_ssh_common_args=-o StrictHostKeyChecking=no -o ProxyCommand="ssh -W %h:%p -i ../terraform/labsuser.pem -o StrictHostKeyChecking=no ec2-user@${bastion_public_ip}"
