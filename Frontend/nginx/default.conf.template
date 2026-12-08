@@ -1,0 +1,45 @@
+# filepath: Frontend/banking-web/nginx/default.conf.template
+# The official nginx image envsubst's only the env vars that are defined,
+# so nginx variables like $uri / $host are left untouched.
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain
+        text/css
+        application/json
+        application/javascript
+        text/javascript
+        image/svg+xml
+        font/woff2;
+
+    # Hashed Vite assets: safe to cache forever.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # API proxy: /api/x -> ${API_UPSTREAM}/x (prefix stripped by the trailing slash).
+    location /api/ {
+        proxy_pass ${API_UPSTREAM}/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 30s;
+    }
+
+    # SPA fallback; index.html must never be cached.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

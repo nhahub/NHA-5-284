@@ -1,0 +1,20 @@
+---
+- name: Preflight check for required environment secrets
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Verify all required secret environment variables are set
+      ansible.builtin.assert:
+        that:
+          - docker_username | length > 0
+          - docker_pass | length > 0
+          - banking_pg_pass | length > 0
+          - banking_jwt_key | length > 0
+          - grafana_user | length > 0
+          - grafana_password | length > 0
+          - jenkins_admin_password | length > 0
+          - argocd_admin_password | length > 0
+        fail_msg: "Run: source sandbox.sh (and check .env)"
+        quiet: true

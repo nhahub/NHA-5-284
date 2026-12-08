@@ -1,0 +1,195 @@
+/* filepath: src/index.css */
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #F7F8F6;
+  --foreground: #14201C;
+  --card: #FFFFFF;
+  --card-foreground: #14201C;
+  --popover: #FFFFFF;
+  --popover-foreground: #14201C;
+  --primary: #0F5F4A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF1ED;
+  --secondary-foreground: #14201C;
+  --muted: #EEF1ED;
+  --muted-foreground: #5E6B65;
+  --accent: #E3EFE9;
+  --accent-foreground: #0B4A39;
+  --border: #E1E5DF;
+  --input: #D5DAD3;
+  --ring: #0F5F4A;
+  --destructive: #B42318;
+  --destructive-foreground: #FFFFFF;
+  --warning: #B54708;
+  --warning-foreground: #FFFFFF;
+  --success: #067647;
+  --success-foreground: #FFFFFF;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #0E1512;
+  --foreground: #E8EEEA;
+  --card: #151E1A;
+  --card-foreground: #E8EEEA;
+  --popover: #151E1A;
+  --popover-foreground: #E8EEEA;
+  --primary: #3DBB8F;
+  --primary-foreground: #06231A;
+  --secondary: #1C2722;
+  --secondary-foreground: #E8EEEA;
+  --muted: #1C2722;
+  --muted-foreground: #93A39B;
+  --accent: #1F3128;
+  --accent-foreground: #A7E3C9;
+  --border: #26332D;
+  --input: #2F3E37;
+  --ring: #3DBB8F;
+  --destructive: #F97066;
+  --destructive-foreground: #1A0705;
+  --warning: #FDB022;
+  --warning-foreground: #1F1300;
+  --success: #47CD89;
+  --success-foreground: #04170D;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---- Additions beyond the token block (type scale, color-scheme, overlay motion, toast theming) ---- */
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-bottom-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-bottom-out {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* Hero balance card: token-driven gradient, works in both themes. */
+.hero-card {
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--primary) 45%, white) 0%, transparent 55%),
+    linear-gradient(135deg, var(--primary) 0%, color-mix(in oklab, var(--primary) 55%, black) 100%);
+  color: var(--primary-foreground);
+}
+
+[data-sonner-toaster] {
+  --normal-bg: var(--popover);
+  --normal-text: var(--popover-foreground);
+  --normal-border: var(--border);
+  --border-radius: var(--radius);
+  font-family: var(--font-sans);
+}

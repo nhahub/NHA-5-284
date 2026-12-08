@@ -1,0 +1,37 @@
+---
+- name: Deploy Prometheus Stack via Helm
+  hosts: k3s_controller
+  become: true
+  gather_facts: false
+  environment: "{{ k8s_env }}"
+
+  tasks:
+    - name: Create monitoring namespace
+      ansible.builtin.shell: |
+        kubectl create namespace {{ monitoring_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+    - name: Create Grafana admin Secret
+      ansible.builtin.shell: |
+        kubectl create secret generic {{ grafana_secret }} \
+          --namespace {{ monitoring_namespace }} \
+          --from-literal=admin-user="{{ grafana_user }}" \
+          --from-literal=admin-password="{{ grafana_password }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
+
+    - name: Copy Helm values file
+      ansible.builtin.copy:
+        src: prometheus-values.yaml
+        dest: /tmp/prometheus-values.yaml
+        mode: "0600"
+
+    - name: Install or upgrade Prometheus stack with Helm
+      ansible.builtin.shell: |
+        helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+        helm repo update
+        helm upgrade --install prometheus prometheus-community/kube-prometheus-stack \
+          --namespace {{ monitoring_namespace }} \
+          --version {{ prometheus_chart_version }} \
+          --values /tmp/prometheus-values.yaml \
+          --set grafana.admin.existingSecret={{ grafana_secret }} \
+          --wait --timeout 10m

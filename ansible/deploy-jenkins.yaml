@@ -1,0 +1,94 @@
+---
+- name: Deploy Jenkins via Helm on K3s Controller
+  hosts: k3s_controller
+  become: true
+  gather_facts: false
+  environment: "{{ k8s_env }}"
+
+  tasks:
+    - name: Wait for SSH to become ready on controller
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 180
+
+    - name: Wait for K3s API to be ready
+      ansible.builtin.command: kubectl get nodes
+      register: k3s_nodes
+      retries: 10
+      delay: 5
+      until: k3s_nodes.rc == 0
+      changed_when: false
+
+    - name: Create jenkins and jenkins-agents namespaces
+      ansible.builtin.shell: |
+        kubectl create namespace {{ jenkins_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+        kubectl create namespace {{ jenkins_agents_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+    - name: Create or update Jenkins admin secret
+      ansible.builtin.shell: |
+        kubectl create secret generic jenkins-admin \
+          --namespace {{ jenkins_namespace }} \
+          --from-literal=jenkins-admin-user=admin \
+          --from-literal=jenkins-admin-password="{{ jenkins_admin_password }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
+
+    - name: Create or update Docker Hub push secret in jenkins-agents namespace
+      ansible.builtin.shell: |
+        kubectl create secret generic dockerhub-push-secret \
+          --namespace {{ jenkins_agents_namespace }} \
+          --from-literal=username="{{ docker_username }}" \
+          --from-literal=password="{{ docker_pass }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      no_log: true
+
+    - name: Grant Jenkins ServiceAccount RBAC permissions in jenkins-agents
+      ansible.builtin.shell: |
+        cat <<EOF | kubectl apply -f -
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: Role
+        metadata:
+          name: jenkins-pod-manager
+          namespace: {{ jenkins_agents_namespace }}
+        rules:
+          - apiGroups: [""]
+            resources: ["pods", "pods/exec", "pods/log", "persistentvolumeclaims", "secrets", "events"]
+            verbs: ["get", "list", "watch", "create", "delete", "patch", "update"]
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: jenkins-pod-manager-binding
+          namespace: {{ jenkins_agents_namespace }}
+        subjects:
+          - kind: ServiceAccount
+            name: jenkins
+            namespace: {{ jenkins_namespace }}
+        roleRef:
+          kind: Role
+          name: jenkins-pod-manager
+          apiGroup: rbac.authorization.k8s.io
+        EOF
+
+    - name: Copy Jenkins Helm values to controller
+      ansible.builtin.copy:
+        src: jenkins-values.yaml
+        dest: /tmp/jenkins-values.yaml
+        mode: "0600"
+
+    - name: Add jenkinsci Helm repository and deploy Jenkins
+      ansible.builtin.shell: |
+        helm repo add jenkinsci https://charts.jenkins.io --force-update
+        helm repo update
+        helm upgrade --install jenkins jenkinsci/jenkins \
+          --namespace {{ jenkins_namespace }} \
+          --version {{ jenkins_chart_version }} \
+          --values /tmp/jenkins-values.yaml \
+          --wait --timeout 7m
+
+    - name: Display Jenkins access summary
+      ansible.builtin.debug:
+        msg:
+          - "Jenkins deployed successfully in namespace '{{ jenkins_namespace }}' (chart version {{ jenkins_chart_version }})."
+          - "Initial admin username: admin"
+          - "Port-forward UI: kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml port-forward -n {{ jenkins_namespace }} svc/jenkins 8080:8080"

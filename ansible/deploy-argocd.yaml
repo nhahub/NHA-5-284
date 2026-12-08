@@ -1,0 +1,75 @@
+---
+- name: Deploy Argo CD via Helm on K3s Controller
+  hosts: k3s_controller
+  become: true
+  gather_facts: false
+  environment: "{{ k8s_env }}"
+
+  tasks:
+    - name: Wait for SSH to become ready on controller
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 180
+
+    - name: Wait for K3s API to be ready
+      ansible.builtin.command: kubectl get nodes
+      register: k3s_nodes
+      retries: 10
+      delay: 5
+      until: k3s_nodes.rc == 0
+      changed_when: false
+
+    - name: Create argocd namespace
+      ansible.builtin.shell: |
+        kubectl create namespace {{ argocd_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+      register: ns_result
+      changed_when: "'created' in ns_result.stdout"
+
+    - name: Add Argo Helm repository
+      ansible.builtin.shell: |
+        helm repo add argo https://argoproj.github.io/argo-helm --force-update
+        helm repo update
+      changed_when: false
+
+    - name: Copy Argo CD Helm values to controller
+      ansible.builtin.copy:
+        src: argocd-values.yaml
+        dest: /tmp/argocd-values.yaml
+        mode: "0600"
+
+    - name: Hash Argo CD admin password with bcrypt
+      ansible.builtin.command:
+        cmd: |
+          python3 -c '
+          import os
+          pw = os.environ["ARGOCD_PW"]
+          try:
+            import bcrypt
+            print(bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode())
+          except ImportError:
+            from passlib.hash import bcrypt
+            print(bcrypt.hash(pw))
+          '
+      environment:
+        ARGOCD_PW: "{{ argocd_admin_password }}"
+      delegate_to: localhost
+      become: false
+      register: argocd_pw_hash
+      changed_when: false
+      no_log: false
+
+    - name: Deploy Argo CD
+      ansible.builtin.shell: |
+        helm upgrade --install argocd argo/argo-cd \
+          --namespace {{ argocd_namespace }} \
+          --version {{ argocd_chart_version }} \
+          --values /tmp/argocd-values.yaml \
+          --set-string 'configs.secret.argocdServerAdminPassword={{ argocd_pw_hash.stdout }}' \
+          --wait --timeout 7m
+      no_log: true
+
+    - name: Display Argo CD access summary
+      ansible.builtin.debug:
+        msg:
+          - "Argo CD deployed in namespace '{{ argocd_namespace }}' (chart version {{ argocd_chart_version }})."
+          - "Port-forward UI: kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml port-forward -n {{ argocd_namespace }} svc/argocd-server 8081:443"
