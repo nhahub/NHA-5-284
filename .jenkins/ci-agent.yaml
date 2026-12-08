@@ -50,3 +50,50 @@ spec:
       env:
         - name: DOCKER_TLS_CERTDIR
           value: ""
+    - name: gitops
+      image: alpine:3.21
+      command:
+        - sleep
+      args:
+        - 99d
+      env:
+        - name: CD_REPO_URL
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: repo_url
+        - name: CD_REPO_BRANCH
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: repo_branch
+        - name: CD_GIT_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: git_token
+        - name: CD_GIT_USER
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: git_user
+        - name: CD_GIT_EMAIL
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: git_email
+        - name: CD_VALUES_FILE
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: values_file
+        - name: CD_BACKEND_TAG_PATH
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: backend_tag_path
+        - name: CD_FRONTEND_TAG_PATH
+          valueFrom:
+            secretKeyRef:
+              name: cd-repo-secret
+              key: frontend_tag_path

@@ -63,6 +63,7 @@ pipeline {
                                         -f Backend/Dockerfile Backend
                                     docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
                                     docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest"
+                                    touch .ci-pushed-backend
                                     '''
                                 }
                             }
@@ -106,6 +107,7 @@ pipeline {
                                         -f Frontend/Dockerfile Frontend
                                     docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
                                     docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest"
+                                    touch .ci-pushed-frontend
                                     '''
                                 }
                             }
@@ -114,9 +116,82 @@ pipeline {
                 }
             }
         }
+
+        stage('Update CD Repo') {
+            when {
+                expression { fileExists('.ci-pushed-backend') || fileExists('.ci-pushed-frontend') }
+            }
+            steps {
+                container('gitops') {
+                    echo "=== Updating Image Tags in CD Repository ==="
+                    sh '''
+                    set -eu
+                    apk add --no-cache git yq >/dev/null
+
+                    ASKPASS_SCRIPT="/tmp/git-askpass-$$.sh"
+                    CD_DIR="/tmp/cd-repo-$$"
+                    cleanup() {
+                        rm -rf "$CD_DIR" "$ASKPASS_SCRIPT"
+                    }
+                    trap cleanup EXIT
+
+                    cat <<'EOF' > "$ASKPASS_SCRIPT"
+#!/bin/sh
+case "$1" in
+  *Username*) printf '%s\n' "$CD_GIT_USER" ;;
+  *Password*) printf '%s\n' "$CD_GIT_TOKEN" ;;
+esac
+EOF
+                    chmod 700 "$ASKPASS_SCRIPT"
+                    export GIT_ASKPASS="$ASKPASS_SCRIPT"
+                    export GIT_TERMINAL_PROMPT=0
+
+                    git clone --depth 1 --branch "$CD_REPO_BRANCH" "$CD_REPO_URL" "$CD_DIR"
+
+                    PUSHED_BACKEND=0
+                    PUSHED_FRONTEND=0
+                    [ -f .ci-pushed-backend ] && PUSHED_BACKEND=1
+                    [ -f .ci-pushed-frontend ] && PUSHED_FRONTEND=1
+
+                    cd "$CD_DIR"
+                    git config user.name "$CD_GIT_USER"
+                    git config user.email "$CD_GIT_EMAIL"
+
+                    export NEW_TAG="${BUILD_NUMBER}"
+                    if [ "$PUSHED_BACKEND" -eq 1 ]; then
+                        yq -i "${CD_BACKEND_TAG_PATH} = strenv(NEW_TAG)" "$CD_VALUES_FILE"
+                    fi
+                    if [ "$PUSHED_FRONTEND" -eq 1 ]; then
+                        yq -i "${CD_FRONTEND_TAG_PATH} = strenv(NEW_TAG)" "$CD_VALUES_FILE"
+                    fi
+
+                    if git diff --quiet; then
+                        echo "No image tag changes detected in ${CD_VALUES_FILE}."
+                        exit 0
+                    fi
+
+                    git add "$CD_VALUES_FILE"
+                    git commit -m "chore(ci): update image tags to build #${BUILD_NUMBER}"
+
+                    for attempt in 1 2 3; do
+                        if git push origin "$CD_REPO_BRANCH"; then
+                            exit 0
+                        fi
+                        echo "Push failed (attempt ${attempt}), rebasing and retrying..."
+                        git pull --rebase origin "$CD_REPO_BRANCH"
+                    done
+                    echo "Failed to push CD repo updates after 3 attempts." >&2
+                    exit 1
+                    '''
+                }
+            }
+        }
     }
 
     post {
+        always {
+            sh 'rm -f .ci-pushed-backend .ci-pushed-frontend'
+        }
         success {
             echo "CI Pipeline completed successfully! Build #${BUILD_NUMBER}"
         }
