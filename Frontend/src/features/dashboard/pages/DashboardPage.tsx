@@ -326,7 +326,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl leading-8">Dashboard</h1>
+          <h1 className="text-2xl leading-8">MY CoOL Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Your money at a glance.</p>
         </div>
         {!hasTransactions ? (
