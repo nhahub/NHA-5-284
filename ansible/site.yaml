@@ -7,3 +7,4 @@
 - import_playbook: deploy-jenkins.yaml
 - import_playbook: deploy-argocd.yaml
 - import_playbook: deploy-prometheus.yml
+- import_playbook: deploy-loki.yml

@@ -11,6 +11,8 @@ k3s_version: "v1.37.2+k3s1"
 jenkins_chart_version: "5.14.7"
 argocd_chart_version: "10.20.0"
 prometheus_chart_version: "94.3.0"
+loki_chart_version: "7.7.0"
+alloy_chart_version: "1.16.0"
 
 # Namespaces / names
 banking_namespace: banking

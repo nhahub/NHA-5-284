@@ -1,0 +1,63 @@
+---
+- name: Deploy Loki and Alloy Log Collector via Helm
+  hosts: k3s_controller
+  become: true
+  gather_facts: false
+  environment: "{{ k8s_env }}"
+
+  tasks:
+    - name: Create monitoring namespace
+      ansible.builtin.shell: |
+        kubectl create namespace {{ monitoring_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+    - name: Copy Loki Helm values file
+      ansible.builtin.copy:
+        src: loki-values.yaml
+        dest: /tmp/loki-values.yaml
+        mode: "0600"
+
+    - name: Copy Alloy Helm values file
+      ansible.builtin.copy:
+        src: alloy-values.yaml
+        dest: /tmp/alloy-values.yaml
+        mode: "0600"
+
+    - name: Install or upgrade Loki with Helm
+      ansible.builtin.shell: |
+        helm repo add grafana https://grafana.github.io/helm-charts --force-update
+        helm repo update
+        helm upgrade --install loki grafana/loki \
+          --namespace {{ monitoring_namespace }} \
+          --version {{ loki_chart_version }} \
+          --values /tmp/loki-values.yaml \
+          --wait --timeout 10m
+
+    - name: Install or upgrade Grafana Alloy with Helm
+      ansible.builtin.shell: |
+        helm upgrade --install alloy grafana/alloy \
+          --namespace {{ monitoring_namespace }} \
+          --version {{ alloy_chart_version }} \
+          --values /tmp/alloy-values.yaml \
+          --wait --timeout 10m
+
+    - name: Create Grafana Loki datasource ConfigMap
+      ansible.builtin.shell: |
+        kubectl apply -f - <<'EOF'
+        apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: grafana-datasource-loki
+          namespace: {{ monitoring_namespace }}
+          labels:
+            grafana_datasource: "1"
+        data:
+          loki-datasource.yaml: |
+            apiVersion: 1
+            datasources:
+              - name: Loki
+                type: loki
+                access: proxy
+                url: http://loki.{{ monitoring_namespace }}.svc.cluster.local:3100
+                isDefault: false
+                editable: false
+        EOF
