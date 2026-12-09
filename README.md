@@ -11,14 +11,14 @@ The AWS Academy sandbox is wiped each session, so repeat steps 2 to 4 every time
 # 1. First time only: create your secrets file and fill in the values
 cp .env.example .env
 
-# 2. Every session: load secrets + fresh AWS credentials
-source sandbox.sh
+# 2. Every session: create the infrastructure (also writes ansible/inventory.ini)
+make tf-apply        # wraps: source sandbox.sh + terraform apply
 
-# 3. Create the infrastructure (also writes ansible/inventory.ini)
-cd terraform && terraform init && terraform apply
+# 3. Install and configure everything
+make deploy          # ansible-playbook site.yaml
 
-# 4. Install and configure everything
-cd ../ansible && ansible-playbook site.yaml
+# Optional: single playbooks via  make pb PB=deploy-loki.yml
+#           terraform plan/destroy via make tf-plan / make tf-destroy
 ```
 
 ## Secrets
