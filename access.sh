@@ -23,10 +23,10 @@ tf()      { terraform -chdir=terraform output -raw "$1"; }
 bastion() { tf bastion_public_ip; }
 ctrl()    { tf controller_private_ip; }
 
-ssh_proxy() {
+ssh_ctrl() {  # run a command on the controller through the bastion
   ssh -i "$PEM" -o StrictHostKeyChecking=no \
       -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
-      "$@"
+      "ec2-user@$(ctrl)" "$@"
 }
 
 port_busy() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
@@ -35,7 +35,7 @@ cleanup_tool() {  # $1 = namespace
   # kill the local ssh process (its argv contains the remote kubectl command)
   pkill -f "kubectl port-forward -n $1 " 2>/dev/null || true
   # kill any stale kubectl port-forward still bound on the controller
-  ssh_proxy "pkill -f 'kubectl port-forward -n $1 ' 2>/dev/null || true" </dev/null || true
+  ssh_ctrl "pkill -f 'kubectl port-forward -n $1 ' 2>/dev/null || true" </dev/null || true
   sleep 1
 }
 
@@ -55,7 +55,7 @@ start_tool() {  # $1 = tool name, $2 = bg|fg
 
   local remote="KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n $ns svc/$svc ${lport}:${sport}"
   if [[ "$2" == "bg" ]]; then
-    nohup ssh -N -L "${lport}:localhost:${lport}" \
+    nohup ssh -L "${lport}:localhost:${lport}" \
       -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
       -o StrictHostKeyChecking=no \
       -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
@@ -69,7 +69,7 @@ start_tool() {  # $1 = tool name, $2 = bg|fg
     fi
   else
     echo "$tool: forwarding $url  (Ctrl+C to close)"
-    exec ssh -N -L "${lport}:localhost:${lport}" \
+    exec ssh -L "${lport}:localhost:${lport}" \
       -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
       -o StrictHostKeyChecking=no \
       -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
@@ -88,7 +88,7 @@ case "${1:-}" in
       ns=$(printf '%s\n' "${TOOLS[@]}" | grep "^$t|" | cut -d'|' -f3)
       pkill -f "kubectl port-forward -n $ns " 2>/dev/null || true
     done
-    ssh_proxy 'pkill -f "kubectl port-forward" 2>/dev/null || true' </dev/null || true
+    ssh_ctrl 'pkill -f "kubectl port-forward" 2>/dev/null || true' </dev/null || true
     echo "All tunnels closed."
     ;;
   status)
