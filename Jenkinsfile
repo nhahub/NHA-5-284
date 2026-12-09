@@ -35,67 +35,82 @@ pipeline {
                         }
                     }
                     stages {
+                        // Every leaf stage is wrapped in catchError: a failure marks the
+                        // stage and the overall build FAILED but does NOT abort the
+                        // pipeline, so 'Update CD Repo' still runs for whichever image
+                        // was successfully pushed. Each stage is gated on
+                        // currentBuild.result so a failed step never reaches
+                        // docker build/push.
                         stage('Backend: Restore & Build') {
+                            when { expression { currentBuild.result != 'FAILURE' } }
                             steps {
-                                container('dotnet') {
-                                    echo "=== Restoring and Building Backend (.NET 10) ==="
-                                    sh 'dotnet restore Backend/BankingApi.sln'
-                                    sh 'dotnet build Backend/BankingApi.sln --no-restore -c Release /p:TreatWarningsAsErrors=true'
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    container('dotnet') {
+                                        echo "=== Restoring and Building Backend (.NET 10) ==="
+                                        sh 'dotnet restore Backend/BankingApi.sln'
+                                        sh 'dotnet build Backend/BankingApi.sln --no-restore -c Release /p:TreatWarningsAsErrors=true'
+                                    }
                                 }
                             }
                         }
 
                         stage('Backend: Run Tests') {
+                            when { expression { currentBuild.result != 'FAILURE' } }
                             steps {
-                                container('dotnet') {
-                                    echo "=== Running Integration & Unit Tests ==="
-                                    sh '''
-                                    echo "Waiting for Docker daemon to become ready..."
-                                    timeout 45 bash -c 'until (echo > /dev/tcp/localhost/2375) 2>/dev/null; do sleep 1; done'
-                                    dotnet test Backend/BankingApi.sln --no-build -c Release --nologo -v quiet --logger "console;verbosity=minimal"
-                                    '''
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    container('dotnet') {
+                                        echo "=== Running Integration & Unit Tests ==="
+                                        sh '''
+                                        echo "Waiting for Docker daemon to become ready..."
+                                        timeout 45 bash -c 'until (echo > /dev/tcp/localhost/2375) 2>/dev/null; do sleep 1; done'
+                                        dotnet test Backend/BankingApi.sln --no-build -c Release --nologo -v quiet --logger "console;verbosity=minimal"
+                                        '''
+                                    }
                                 }
                             }
                         }
 
                         stage('Backend: Docker Build & Push') {
+                            when { expression { currentBuild.result != 'FAILURE' } }
                             steps {
-                                container('docker') {
-                                    echo "=== Building Backend Image ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
-                                    export DOCKER_CONFIG=/tmp/.docker-backend
-                                    until docker info >/dev/null 2>&1; do sleep 1; done
-                                    docker build \
-                                        -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}" \
-                                        -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest" \
-                                        -f Backend/Dockerfile Backend
-                                    '''
-                                }
-                                container('trivy') {
-                                    echo "=== Scanning Backend Image for CRITICAL vulnerabilities ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
-                                    trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
-                                    '''
-                                }
-                                container('docker') {
-                                    echo "=== Pushing Backend Image to Docker Hub ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${DOCKER_PASS:?Missing DOCKER_PASS}"
-                                    export DOCKER_CONFIG=/tmp/.docker-backend
-                                    until docker info >/dev/null 2>&1; do sleep 1; done
-                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
-                                    docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
-                                    docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest"
-                                    touch .ci-pushed-backend
-                                    '''
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    container('docker') {
+                                        echo "=== Building Backend Image ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                        export DOCKER_CONFIG=/tmp/.docker-backend
+                                        until docker info >/dev/null 2>&1; do sleep 1; done
+                                        docker build \
+                                            -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}" \
+                                            -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest" \
+                                            -f Backend/Dockerfile Backend
+                                        '''
+                                    }
+                                    container('trivy') {
+                                        echo "=== Scanning Backend Image for CRITICAL vulnerabilities ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                        trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
+                                        '''
+                                    }
+                                    container('docker') {
+                                        echo "=== Pushing Backend Image to Docker Hub ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${DOCKER_PASS:?Missing DOCKER_PASS}"
+                                        export DOCKER_CONFIG=/tmp/.docker-backend
+                                        until docker info >/dev/null 2>&1; do sleep 1; done
+                                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                                        docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
+                                        docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest"
+                                        touch .ci-pushed-backend
+                                        '''
+                                    }
                                 }
                             }
                         }
@@ -111,57 +126,63 @@ pipeline {
                     }
                     stages {
                         stage('Frontend: Install, Typecheck & Build') {
+                            when { expression { currentBuild.result != 'FAILURE' } }
                             steps {
-                                container('node') {
-                                    echo "=== Installing, Typechecking and Building Frontend ==="
-                                    sh '''
-                                    cd Frontend
-                                    npm ci
-                                    npm run typecheck
-                                    npm run build
-                                    '''
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    container('node') {
+                                        echo "=== Installing, Typechecking and Building Frontend ==="
+                                        sh '''
+                                        cd Frontend
+                                        npm ci
+                                        npm run typecheck
+                                        npm run build
+                                        '''
+                                    }
                                 }
                             }
                         }
 
                         stage('Frontend: Docker Build & Push') {
+                            when { expression { currentBuild.result != 'FAILURE' } }
                             steps {
-                                container('docker') {
-                                    echo "=== Building Frontend Image ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
-                                    export DOCKER_CONFIG=/tmp/.docker-frontend
-                                    until docker info >/dev/null 2>&1; do sleep 1; done
-                                    docker build \
-                                        -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}" \
-                                        -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest" \
-                                        -f Frontend/Dockerfile Frontend
-                                    '''
-                                }
-                                container('trivy') {
-                                    echo "=== Scanning Frontend Image for CRITICAL vulnerabilities ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
-                                    trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
-                                    '''
-                                }
-                                container('docker') {
-                                    echo "=== Pushing Frontend Image to Docker Hub ==="
-                                    sh '''
-                                    set -eu
-                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
-                                    : "${DOCKER_PASS:?Missing DOCKER_PASS}"
-                                    export DOCKER_CONFIG=/tmp/.docker-frontend
-                                    until docker info >/dev/null 2>&1; do sleep 1; done
-                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
-                                    docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
-                                    docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest"
-                                    touch .ci-pushed-frontend
-                                    '''
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    container('docker') {
+                                        echo "=== Building Frontend Image ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                        export DOCKER_CONFIG=/tmp/.docker-frontend
+                                        until docker info >/dev/null 2>&1; do sleep 1; done
+                                        docker build \
+                                            -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}" \
+                                            -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest" \
+                                            -f Frontend/Dockerfile Frontend
+                                        '''
+                                    }
+                                    container('trivy') {
+                                        echo "=== Scanning Frontend Image for CRITICAL vulnerabilities ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                        trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
+                                        '''
+                                    }
+                                    container('docker') {
+                                        echo "=== Pushing Frontend Image to Docker Hub ==="
+                                        sh '''
+                                        set -eu
+                                        : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                        : "${DOCKER_PASS:?Missing DOCKER_PASS}"
+                                        export DOCKER_CONFIG=/tmp/.docker-frontend
+                                        until docker info >/dev/null 2>&1; do sleep 1; done
+                                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                                        docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
+                                        docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest"
+                                        touch .ci-pushed-frontend
+                                        '''
+                                    }
                                 }
                             }
                         }
