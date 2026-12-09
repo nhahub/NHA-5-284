@@ -52,6 +52,11 @@ spec:
       env:
         - name: DOCKER_HOST
           value: "tcp://localhost:2375"
+        - name: DOCKER_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: dockerhub-push-secret
+              key: username
       resources:
         requests:
           cpu: 100m

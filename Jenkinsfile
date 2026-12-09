@@ -63,6 +63,9 @@ pipeline {
                                 container('docker') {
                                     echo "=== Building Backend Image ==="
                                     sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
                                     export DOCKER_CONFIG=/tmp/.docker-backend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
                                     docker build \
@@ -73,11 +76,19 @@ pipeline {
                                 }
                                 container('trivy') {
                                     echo "=== Scanning Backend Image for CRITICAL vulnerabilities ==="
-                                    sh 'trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"'
+                                    sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                    trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
+                                    '''
                                 }
                                 container('docker') {
                                     echo "=== Pushing Backend Image to Docker Hub ==="
                                     sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${DOCKER_PASS:?Missing DOCKER_PASS}"
                                     export DOCKER_CONFIG=/tmp/.docker-backend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
                                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
@@ -118,6 +129,9 @@ pipeline {
                                 container('docker') {
                                     echo "=== Building Frontend Image ==="
                                     sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
                                     export DOCKER_CONFIG=/tmp/.docker-frontend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
                                     docker build \
@@ -128,11 +142,19 @@ pipeline {
                                 }
                                 container('trivy') {
                                     echo "=== Scanning Frontend Image for CRITICAL vulnerabilities ==="
-                                    sh 'trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"'
+                                    sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${BUILD_NUMBER:?Missing BUILD_NUMBER}"
+                                    trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
+                                    '''
                                 }
                                 container('docker') {
                                     echo "=== Pushing Frontend Image to Docker Hub ==="
                                     sh '''
+                                    set -eu
+                                    : "${DOCKER_USERNAME:?Missing DOCKER_USERNAME}"
+                                    : "${DOCKER_PASS:?Missing DOCKER_PASS}"
                                     export DOCKER_CONFIG=/tmp/.docker-frontend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
                                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
