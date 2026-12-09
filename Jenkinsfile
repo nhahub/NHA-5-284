@@ -16,6 +16,15 @@ pipeline {
     }
 
     stages {
+        stage('Security Scan') {
+            steps {
+                container('trivy') {
+                    echo "=== Scanning workspace for vulnerabilities, misconfigurations and secrets (warn-only) ==="
+                    sh 'trivy fs --scanners vuln,misconfig,secret --skip-dirs "Frontend/node_modules,.git" --skip-files .env --severity HIGH,CRITICAL --exit-code 0 .'
+                }
+            }
+        }
+
         stage('CI') {
             parallel {
                 stage('Backend') {
@@ -52,15 +61,26 @@ pipeline {
                         stage('Backend: Docker Build & Push') {
                             steps {
                                 container('docker') {
-                                    echo "=== Building and Pushing Backend Image to Docker Hub ==="
+                                    echo "=== Building Backend Image ==="
                                     sh '''
                                     export DOCKER_CONFIG=/tmp/.docker-backend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
-                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
                                     docker build \
                                         -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}" \
                                         -t "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest" \
                                         -f Backend/Dockerfile Backend
+                                    '''
+                                }
+                                container('trivy') {
+                                    echo "=== Scanning Backend Image for CRITICAL vulnerabilities ==="
+                                    sh 'trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"'
+                                }
+                                container('docker') {
+                                    echo "=== Pushing Backend Image to Docker Hub ==="
+                                    sh '''
+                                    export DOCKER_CONFIG=/tmp/.docker-backend
+                                    until docker info >/dev/null 2>&1; do sleep 1; done
+                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
                                     docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:${BUILD_NUMBER}"
                                     docker push "${DOCKER_USERNAME}/${BACKEND_IMAGE}:latest"
                                     touch .ci-pushed-backend
@@ -96,15 +116,26 @@ pipeline {
                         stage('Frontend: Docker Build & Push') {
                             steps {
                                 container('docker') {
-                                    echo "=== Building and Pushing Frontend Image to Docker Hub ==="
+                                    echo "=== Building Frontend Image ==="
                                     sh '''
                                     export DOCKER_CONFIG=/tmp/.docker-frontend
                                     until docker info >/dev/null 2>&1; do sleep 1; done
-                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
                                     docker build \
                                         -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}" \
                                         -t "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest" \
                                         -f Frontend/Dockerfile Frontend
+                                    '''
+                                }
+                                container('trivy') {
+                                    echo "=== Scanning Frontend Image for CRITICAL vulnerabilities ==="
+                                    sh 'trivy image --severity CRITICAL --exit-code 1 "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"'
+                                }
+                                container('docker') {
+                                    echo "=== Pushing Frontend Image to Docker Hub ==="
+                                    sh '''
+                                    export DOCKER_CONFIG=/tmp/.docker-frontend
+                                    until docker info >/dev/null 2>&1; do sleep 1; done
+                                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USERNAME" --password-stdin
                                     docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:${BUILD_NUMBER}"
                                     docker push "${DOCKER_USERNAME}/${FRONTEND_IMAGE}:latest"
                                     touch .ci-pushed-frontend

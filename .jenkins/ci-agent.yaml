@@ -43,6 +43,21 @@ spec:
             secretKeyRef:
               name: dockerhub-push-secret
               key: password
+    - name: trivy
+      image: aquasec/trivy:0.58.2
+      command:
+        - sleep
+      args:
+        - 99d
+      env:
+        - name: DOCKER_HOST
+          value: "tcp://localhost:2375"
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
     - name: dind
       image: docker:27-dind
       securityContext:
