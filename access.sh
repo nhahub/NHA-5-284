@@ -24,8 +24,8 @@ bastion() { tf bastion_public_ip; }
 ctrl()    { tf controller_private_ip; }
 
 ssh_ctrl() {  # run a command on the controller through the bastion
-  ssh -i "$PEM" -o StrictHostKeyChecking=no \
-      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
+  ssh -i "$PEM" -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no -o IdentitiesOnly=yes ec2-user@$(bastion)" \
       "ec2-user@$(ctrl)" "$@"
 }
 
@@ -56,9 +56,9 @@ start_tool() {  # $1 = tool name, $2 = bg|fg
   local remote="KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl port-forward -n $ns svc/$svc ${lport}:${sport}"
   if [[ "$2" == "bg" ]]; then
     nohup ssh -L "${lport}:localhost:${lport}" \
-      -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+      -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o IdentitiesOnly=yes \
       -o StrictHostKeyChecking=no \
-      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
+      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no -o IdentitiesOnly=yes ec2-user@$(bastion)" \
       "ec2-user@$(ctrl)" "$remote" >"/tmp/access-${tool}.log" 2>&1 &
     disown
     sleep 2
@@ -70,9 +70,9 @@ start_tool() {  # $1 = tool name, $2 = bg|fg
   else
     echo "$tool: forwarding $url  (Ctrl+C to close)"
     exec ssh -L "${lport}:localhost:${lport}" \
-      -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+      -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o IdentitiesOnly=yes \
       -o StrictHostKeyChecking=no \
-      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
+      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no -o IdentitiesOnly=yes ec2-user@$(bastion)" \
       "ec2-user@$(ctrl)" "$remote"
   fi
 }
@@ -95,8 +95,8 @@ case "${1:-}" in
     ss -ltnH 'sport = :8080 or sport = :8081 or sport = :3000' | awk '{print $4}' | sort -u
     ;;
   ssh)
-    exec ssh -t -i "$PEM" -o StrictHostKeyChecking=no \
-      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no ec2-user@$(bastion)" \
+    exec ssh -t -i "$PEM" -o StrictHostKeyChecking=no -o IdentitiesOnly=yes \
+      -o "ProxyCommand=ssh -W %h:%p -i $PEM -o StrictHostKeyChecking=no -o IdentitiesOnly=yes ec2-user@$(bastion)" \
       "ec2-user@$(ctrl)"
     ;;
   *) sed -n '2,10p' "$0"; exit 1 ;;
