@@ -42,6 +42,9 @@ stale forwards are cleaned up automatically.
 Other commands: `./access.sh all` (all three tunnels in the background),
 `./access.sh stop` (close everything), `./access.sh status`, `./access.sh ssh` (shell on the controller).
 
+Makefile shortcuts: `make jenkins`, `make argocd`, `make grafana`, `make tunnels`,
+`make tunnels-stop`, `make ssh-controller`, `make status`.
+
 ## Layout
 
 ```

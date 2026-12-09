@@ -1,4 +1,4 @@
-.PHONY: lint test build-image up down
+.PHONY: lint test-fast test build-image up down setup jenkins argocd grafana tunnels tunnels-stop ssh-controller status
 
 lint:
 	dotnet build Backend/BankingApi.sln --nologo -v quiet -clp:ErrorsOnly /p:TreatWarningsAsErrors=true
@@ -17,4 +17,28 @@ up:
 
 down:
 	docker compose down -v
+setup:
+	chmod 400 terraform/labsuser.pem
+
+# Cluster access: SSH tunnel via bastion -> kubectl port-forward on controller
+jenkins:
+	./access.sh jenkins
+
+argocd:
+	./access.sh argocd
+
+grafana:
+	./access.sh grafana
+
+tunnels:
+	./access.sh all
+
+tunnels-stop:
+	./access.sh stop
+
+ssh-controller:
+	./access.sh ssh
+
+status:
+	./access.sh status
 
