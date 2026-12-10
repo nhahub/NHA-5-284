@@ -168,5 +168,6 @@ resource "local_file" "ansible_inventory" {
     bastion_public_ip     = module.bastion.public_ip
     controller_private_ip = module.controller.private_ip
     worker_private_ips    = module.worker[*].private_ip
+    labsuser_pem_path     = "${path.module}/labsuser.pem"
   })
 }
