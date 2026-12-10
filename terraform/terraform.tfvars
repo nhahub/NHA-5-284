@@ -11,8 +11,8 @@ k3s_worker_instance_type     = "t3.medium"
 
 
 key_name = "vockey"
-# key_name        = "your-key-pair-name"  # Optional: uncomment if you have a key pair
-admin_cidr = "0.0.0.0/0" # Change to your IP for better security
+
+admin_cidr = "0.0.0.0/0" 
 
 
 
