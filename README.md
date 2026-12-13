@@ -1,3 +1,5 @@
+# Associat Repositories
+https://github.com/MoTamer24/DEPI_Banking_CD
 # Banking System: Infrastructure & CI/CD
 
 K3s cluster on AWS (1 controller + 2 workers), built with Terraform and configured with Ansible.
