@@ -1,3 +1,5 @@
+![Banking System Infographic](./infrograph.png)
+
 # Associat Repositories
 https://github.com/MoTamer24/DEPI_Banking_CD
 # Banking System: Infrastructure & CI/CD
