@@ -38,3 +38,13 @@ Thumbs.db
 GEMINI.md
 
 sandbox.env
+**/*.tfstate
+**/*.tfstate.*
+*.tfvars
+!*.tfvars.example
+**/.terraform/
+.env
+!.env.example
+**/node_modules/
+**/.vite/
+Frontend/dist/
